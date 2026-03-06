@@ -2,6 +2,7 @@ package papas.ui;
 
 import papas.models.CookState;
 import papas.models.Patty;
+import papas.models.PattyType;
 import javax.swing.*;
 import java.awt.*;
 
@@ -9,8 +10,10 @@ public class GrillSlotPanel extends JPanel {
     private Patty patty;
     private final Timer cookTimer;
     private int cookTimeSeconds = 0;
+    private final GameWindow gameWindow;
 
-    public GrillSlotPanel() {
+    public GrillSlotPanel(GameWindow gameWindow) {
+        this.gameWindow = gameWindow;
         setPreferredSize(new Dimension(150, 150));
         setBorder(BorderFactory.createLineBorder(Color.DARK_GRAY, 2));
         setBackground(new Color(100, 100, 100)); // Dark grill look
@@ -20,8 +23,23 @@ public class GrillSlotPanel extends JPanel {
         statusLabel.setForeground(Color.WHITE);
         add(statusLabel, BorderLayout.CENTER);
 
-        JButton actionButton = new JButton("Add Patty");
+        JPanel selectionPanel = new JPanel(new GridLayout(1, 3, 2, 2));
+        selectionPanel.setOpaque(false);
+        for (PattyType type : PattyType.values()) {
+            JButton typeBtn = new JButton(type.getName().substring(0, 1));
+            typeBtn.setToolTipText("Add " + type.getName());
+            typeBtn.addActionListener(e -> {
+                patty = new Patty(type);
+                statusLabel.setText(patty.getName());
+                startCooking(statusLabel, selectionPanel);
+            });
+            selectionPanel.add(typeBtn);
+        }
+
+        JButton actionButton = new JButton("Flip");
+        actionButton.setVisible(false);
         add(actionButton, BorderLayout.SOUTH);
+        add(selectionPanel, BorderLayout.NORTH);
 
         cookTimer = new Timer(1000, e -> {
             if (patty != null) {
@@ -32,27 +50,40 @@ public class GrillSlotPanel extends JPanel {
         });
 
         actionButton.addActionListener(e -> {
-            if (patty == null) {
-                // For simplicity, let's just add a Beef patty for now
-                // In full game, player would select patty type
-                patty = new Patty(papas.models.PattyType.BEEF);
-                statusLabel.setText(patty.getName());
-                actionButton.setText("Flip");
-                cookTimer.start();
-            } else if (!patty.isFlipped()) {
+            if (patty != null && !patty.isFlipped()) {
                 patty.flip();
                 statusLabel.setText(patty.getName() + " (Flipped)");
                 actionButton.setText("Done");
-            } else {
-                // Remove patty logic (would move to build station in full game)
-                patty = null;
-                statusLabel.setText("Empty");
-                actionButton.setText("Add Patty");
-                cookTimer.stop();
-                cookTimeSeconds = 0;
+            } else if (patty != null) {
+                // Remove patty and transfer to build station
+                if (gameWindow != null) {
+                    gameWindow.addCookedPatty(patty);
+                }
+                resetSlot(statusLabel, selectionPanel, actionButton);
             }
             repaint();
         });
+    }
+
+    private void startCooking(JLabel statusLabel, JPanel selectionPanel) {
+        selectionPanel.setVisible(false);
+        // Show the Flip button
+        for (Component c : getComponents()) {
+            if (c instanceof JButton && ((JButton) c).getText().equals("Flip")) {
+                c.setVisible(true);
+            }
+        }
+        cookTimer.start();
+    }
+
+    private void resetSlot(JLabel statusLabel, JPanel selectionPanel, JButton actionButton) {
+        patty = null;
+        statusLabel.setText("Empty");
+        selectionPanel.setVisible(true);
+        actionButton.setText("Flip");
+        actionButton.setVisible(false);
+        cookTimer.stop();
+        cookTimeSeconds = 0;
     }
 
     private void updateCookState() {

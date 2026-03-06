@@ -29,4 +29,14 @@ public enum Ingredient implements BurgerItem {
     public int getPrice() {
         return price;
     }
+
+    @Override
+    public String getSpritePath() {
+        if (this == BUN_TOP) {
+            return "papas/assets/top-bun.png";
+        } else if (this == BUN_BOTTOM) {
+            return "papas/assets/botton-bun.png";
+        }
+        return null;
+    }
 }

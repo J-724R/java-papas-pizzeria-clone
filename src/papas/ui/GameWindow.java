@@ -2,9 +2,11 @@ package papas.ui;
 
 import papas.models.GameManager;
 import papas.models.Burger;
-import papas.models.Order;
+import papas.models.Patty;
 import javax.swing.*;
 import java.awt.*;
+import java.util.ArrayList;
+import java.util.List;
 
 public class GameWindow extends JFrame {
     private final GameManager gameManager;
@@ -17,15 +19,18 @@ public class GameWindow extends JFrame {
     private final BuildStation buildStation;
     private final DeliveryStation deliveryStation;
 
+    private final List<Patty> cookedPatties;
+
     public GameWindow() {
         this.gameManager = new GameManager();
         this.cardLayout = new CardLayout();
         this.mainContainer = new JPanel(cardLayout);
+        this.cookedPatties = new ArrayList<>();
 
         this.orderStation = new OrderStation();
-        this.grillStation = new GrillStation();
-        this.buildStation = new BuildStation();
-        this.deliveryStation = new DeliveryStation();
+        this.grillStation = new GrillStation(this);
+        this.buildStation = new BuildStation(this, orderStation);
+        this.deliveryStation = new DeliveryStation(this, orderStation);
 
         setTitle("Papa's Burgería Clone");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -49,7 +54,7 @@ public class GameWindow extends JFrame {
         String[] stations = { "Order", "Grill", "Build", "Delivery" };
         for (String station : stations) {
             JButton btn = new JButton(station);
-            btn.addActionListener(e -> cardLayout.show(mainContainer, station));
+            btn.addActionListener(e -> showStation(station));
             navPanel.add(btn);
         }
         topBar.add(navPanel, BorderLayout.EAST);
@@ -72,25 +77,30 @@ public class GameWindow extends JFrame {
     }
 
     public void finishBurger(Burger burger) {
-        // Find the oldest active order to deliver to
-        java.util.List<Order> orders = orderStation.getActiveOrders();
-        if (orders.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "No active orders to deliver to!");
-            return;
-        }
-
-        Order order = orders.get(0);
-        deliveryStation.prepareDelivery(order, new Burger(burger.getItems())); // copy items
+        deliveryStation.prepareDeliverySelection(new Burger(burger.getItems())); // copy items
         cardLayout.show(mainContainer, "Delivery");
 
-        // Remove from order station (simplified)
-        orders.remove(0);
-        orderStation.refreshUI();
-
         // Clear build station for next burger
-        burger.clear();
-        buildStation.repaint(); // buildStation will need access to repaint but it updates display internally
-                                // mostly
+        buildStation.reset();
+    }
+
+    public void addCookedPatty(Patty patty) {
+        cookedPatties.add(patty);
+        buildStation.refreshPatties();
+    }
+
+    public List<Patty> getCookedPatties() {
+        return cookedPatties;
+    }
+
+    public void showStation(String stationName) {
+        if (stationName.equals("Build")) {
+            buildStation.refreshOrders(); // Refresh tickets when entering
+            buildStation.refreshPatties();
+        } else if (stationName.equals("Delivery")) {
+            deliveryStation.refreshOrders();
+        }
+        cardLayout.show(mainContainer, stationName);
     }
 
     public static void main(String[] args) {

@@ -4,7 +4,8 @@ import javax.swing.*;
 import java.awt.*;
 
 public class GrillStation extends StationPanel {
-    public GrillStation() {
+
+    public GrillStation(GameWindow gameWindow) {
         super("Grill Station");
 
         removeAll();
@@ -16,7 +17,7 @@ public class GrillStation extends StationPanel {
         grillGrid.setBackground(new Color(50, 50, 50));
 
         for (int i = 0; i < 8; i++) {
-            grillGrid.add(new GrillSlotPanel());
+            grillGrid.add(new GrillSlotPanel(gameWindow));
         }
 
         add(grillGrid, BorderLayout.CENTER);

@@ -40,4 +40,10 @@ public class Patty implements BurgerItem {
     public int getPrice() {
         return type.getBasePrice();
     }
+
+    @Override
+    public String getSpritePath() {
+        // We will add patty sprites in a future update if requested
+        return null;
+    }
 }
