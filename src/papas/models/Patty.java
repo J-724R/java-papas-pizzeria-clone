@@ -22,11 +22,11 @@ public class Patty implements BurgerItem {
     public PattyType getType() {
         return type;
     }
-    
+
     public void flip() {
         this.isFlipped = true;
     }
-    
+
     public boolean isFlipped() {
         return isFlipped;
     }
@@ -34,5 +34,10 @@ public class Patty implements BurgerItem {
     @Override
     public String getName() {
         return state.getName() + " " + type.getName();
+    }
+
+    @Override
+    public int getPrice() {
+        return type.getBasePrice();
     }
 }
